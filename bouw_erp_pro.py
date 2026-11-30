@@ -10,12 +10,13 @@ from reportlab.lib import colors
 import io
 
 def init_db():
-    conn = sqlite3.connect("kora_global.db")
+    conn = sqlite3.connect("kora_v3.db")
     c = conn.cursor()
     c.execute("CREATE TABLE IF NOT EXISTS materialen (id INTEGER PRIMARY KEY, code TEXT UNIQUE, naam TEXT, eenheid TEXT, inkoop REAL, uren REAL)")
     c.execute("CREATE TABLE IF NOT EXISTS projecten (id INTEGER PRIMARY KEY, datum TEXT, klant TEXT, adres TEXT, status TEXT, excl REAL, winst REAL, regels TEXT)")
+    
     c.execute("SELECT COUNT(*) FROM materialen")
-    if c.fetchone() == 0:
+    if c.fetchone()[0] == 0:
         data = [
             ("KRA-101", "Metal-stud scheidingswand geïsoleerd (incl. gips)", "m2", 28.50, 0.65),
             ("KRA-102", "Sloopwerk bestaande wandconstructie incl. afvoer", "m2", 12.00, 0.50),
@@ -26,6 +27,17 @@ def init_db():
             ("KRA-107", "Afvoercontainer bouw- en sloopafval (6m3)", "stuk", 310.00, 0.25)
         ]
         c.executemany("INSERT INTO materialen (code, naam, eenheid, inkoop, uren) VALUES (?, ?, ?, ?, ?)", data)
+        
+    c.execute("SELECT COUNT(*) FROM projecten")
+    if c.fetchone()[0] == 0:
+        demo_regels = json.dumps([{"Code": "KRA-101", "naam": "Metal-stud scheidingswand geïsoleerd", "eenheid": "m2", "aantal": 45.0, "Uren": 29.3, "arb": 2124.25, "mat_v": 1564.65, "tot": 3688.90}])
+        demo_projecten = [
+            ("28-11-2026", "Van der Valk Vastgoed B.V.", "Lynbaan 35, Leeuwarden", "Akkoord", 18450.00, 4120.00, demo_regels),
+            ("29-11-2026", "Bouwgroep Friesland", "Lange Marktstraat 12, Sneek", "Offerte Verzonden", 9680.00, 2150.00, demo_regels),
+            ("30-11-2026", "Architectenbureau Noord", "Nieuwestad 88, Leeuwarden", "In Uitvoering", 34200.00, 7890.00, demo_regels)
+        ]
+        c.executemany("INSERT INTO projecten (datum, klant, adres, status, excl, winst, regels) VALUES (?, ?, ?, ?, ?, ?, ?)", demo_projecten)
+        
     conn.commit()
     conn.close()
 
@@ -88,7 +100,7 @@ st.set_page_config(page_title="KORA | Autonomous Enterprise OS", page_icon="❖"
 st.markdown("""
 <style>
 @import url('https://googleapis.com');
-html, body, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif;}
+html, body, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif; color: #F9FAFB !important;}
 #MainMenu, header, footer {visibility: hidden;}
 .block-container {padding-top: 1.5rem; max-width: 1100px;}
 
@@ -96,29 +108,19 @@ html, body, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif;}
     background: #06070A;
     background-image: radial-gradient(at 85% 0%, rgba(229, 201, 139, 0.08) 0px, transparent 50%),
                       radial-gradient(at 0% 100%, rgba(56, 189, 248, 0.05) 0px, transparent 50%);
-    color: #F9FAFB;
 }
+label, .stMarkdown p, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {color: #F9FAFB !important;}
+input, textarea, select {background-color: #11131A !important; color: #FFFFFF !important; border: 1px solid #272B38 !important;}
+
 .lux-nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 26px;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 18px;
-    margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 26px; background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; margin-bottom: 20px;
 }
-.lux-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    margin-bottom: 24px;
-}
+.lux-stat-grid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px;}
 .lux-stat {
     background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 16px;
-    padding: 18px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 18px 20px;
 }
 .lux-stat-val {font-size: 24px; font-weight: 800; color: #FFFFFF; margin: 4px 0;}
 .lux-stat-lbl {font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #E5C98B; font-weight: 700;}
@@ -126,21 +128,13 @@ html, body, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif;}
 
 .stButton>button[kind="primary"] {
     background: linear-gradient(135deg, #F5E6C4 0%, #D4AF37 100%);
-    color: #06070A;
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: 0.8px;
-    border: none;
-    border-radius: 12px;
-    padding: 0.85rem 1.5rem;
+    color: #06070A !important; font-weight: 800; font-size: 15px;
+    border: none; border-radius: 12px; padding: 0.85rem 1.5rem;
     box-shadow: 0 10px 30px rgba(212, 175, 55, 0.25);
 }
 .quote-card {
     background: linear-gradient(145deg, #0E1016, #090A0E);
-    border: 1px solid rgba(229, 201, 139, 0.3);
-    border-radius: 18px;
-    padding: 24px;
-    margin-top: 16px;
+    border: 1px solid rgba(229, 201, 139, 0.35); border-radius: 18px; padding: 24px; margin: 14px 0;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -148,7 +142,6 @@ html, body, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif;}
 if "bg" not in st.session_state:
     st.session_state.bg = {"naam": "KORA", "kvk": "84920192", "btw": "NL863291042B01", "iban": "NL91RABO0123456789"}
 
-# TESLA-STIJL MINIMALISTISCH LOGO & TOPBAR
 st.markdown("""
 <div class="lux-nav">
     <div style="display:flex; align-items:center; gap:16px;">
@@ -170,7 +163,7 @@ st.markdown("""
             <div style="font-size: 11px; letter-spacing: 2px; color: #9CA3AF; margin-top:4px;">AUTONOMOUS CONSTRUCTION OS</div>
         </div>
     </div>
-    <div style="text-align:right;">
+    <div>
         <span style="background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(52,211,153,0.3); padding:5px 12px; border-radius:20px; font-size:11px; font-weight:700; letter-spacing:1px;">● AI ENGINE LIVE</span>
     </div>
 </div>
@@ -197,7 +190,7 @@ st.markdown("""
 tab1, tab2, tab3, tab4 = st.tabs(["⚡ Directe AI-Offerte", "📊 Omzet & Facturen", "📦 Prijsindex", "🏛️ Bedrijfsprofiel"])
 
 def bereken_regels(items, uurtarief, opslag):
-    conn = sqlite3.connect("kora_global.db")
+    conn = sqlite3.connect("kora_v3.db")
     c = conn.cursor()
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
     cat_dict = {m: m for m in c.fetchall()}
@@ -250,7 +243,7 @@ with tab1:
                     pass
 
         regels, sub, btw, tot, winst, uren = bereken_regels(items, uurtarief, opslag)
-        conn = sqlite3.connect("kora_global.db")
+        conn = sqlite3.connect("kora_v3.db")
         c = conn.cursor()
         c.execute("INSERT INTO projecten (datum, klant, adres, status, excl, winst, regels) VALUES (?, ?, ?, ?, ?, ?, ?)", (datetime.now().strftime("%d-%m-%Y"), klant, adres, "Offerte Klaar", sub, winst, json.dumps(regels)))
         conn.commit()
@@ -261,7 +254,7 @@ with tab1:
         ca = st.session_state.calc
         st.markdown(f"""
         <div class="quote-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
                 <div>
                     <span style="color:#E5C98B; font-size:11px; font-weight:700; letter-spacing:1.5px;">KORA INSTANT PROPOSAL</span>
                     <h3 style="margin:2px 0 0 0; color:#FFF;">{ca['klant']} — {ca['adres']}</h3>
@@ -279,4 +272,3 @@ with tab1:
         p_bes = maak_pdf("GROOTHANDEL INKOOPORDER", st.session_state.bg, ca["klant"], ca["adres"], ca["regels"], ca["sub"], ca["btw"], ca["tot"])
         d1, d2 = st.columns(2)
         d1.download_button("📄 DOWNLOAD KLANT-OFFERTE (PDF)", p_off, f"KORA_Offerte_{ca['klant']}.pdf", "application/pdf", type="primary", use_container_width=True)
-        d2.download_button("🚚 DOWNLOAD INKOOPORDER (PDF)", p_bes, f"KORA_Inkooporder_{ca['klant']}.pdf", "application/pdf", use_container_width=True)
