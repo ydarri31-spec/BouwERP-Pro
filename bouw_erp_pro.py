@@ -145,7 +145,7 @@ def bereken_regels(items, uurtarief, opslag):
     conn = sqlite3.connect("kora_final.db")
     c = conn.cursor()
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
-    cat_dict = {m: m for m in c.fetchall()}
+    cat_dict = {cd: (cd, nm, eh, ink, ue) for cd, nm, eh, ink, ue in c.fetchall()}
     conn.close()
     regels, t_arb, t_mat_v, t_mat_i, tot_uren = [], 0.0, 0.0, 0.0, 0.0
     for it in items:
@@ -204,11 +204,10 @@ with tab2:
     c.execute("SELECT id, datum, klant, adres, status, excl, winst, regels FROM projecten ORDER BY id DESC")
     rows = c.fetchall()
     conn.close()
-    tot_omzet = sum(r for r in rows) if rows else 0.0
-    tot_winst = sum(r for r in rows) if rows else 0.0
+    tot_omzet = sum(ex for _, _, _, _, _, ex, _, _ in rows) if rows else 0.0
+    tot_winst = sum(wi for _, _, _, _, _, _, wi, _ in rows) if rows else 0.0
     st.markdown(f"<div class='lux-stat-grid' style='grid-template-columns:1fr 1fr;'><div class='lux-stat'><div class='lux-stat-lbl'>Totale Omzet</div><div class='lux-stat-val'>€ {tot_omzet:,.2f}</div></div><div class='lux-stat'><div class='lux-stat-lbl'>Materiaalwinst</div><div class='lux-stat-val' style='color:#34D399;'>+ € {tot_winst:,.2f}</div></div></div>", unsafe_allow_html=True)
-    for r in rows:
-        pid, dat, kn, ka, stt, ex, wi, rg = r
+    for pid, dat, kn, ka, stt, ex, wi, rg in rows:
         st.markdown(f"<div class='quote-card'><b style='color:#E5C98B;'>#{pid} • {kn}</b> ({ka})<br><b style='font-size:18px; color:#FFF;'>€ {ex:,.2f} excl. btw</b> • <span style='color:#34D399;'>Winst: +€ {wi:,.2f}</span></div>", unsafe_allow_html=True)
         pf = maak_pdf("FACTUUR", st.session_state.bg, kn, ka, json.loads(rg), ex, ex*0.21, ex*1.21)
         st.download_button(f"🧾 Download Factuur #{pid}", pf, f"KORA_Factuur_{kn}.pdf", "application/pdf", key=f"d_{pid}")
@@ -218,7 +217,7 @@ with tab3:
     conn = sqlite3.connect("kora_final.db")
     c = conn.cursor()
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
-    st.dataframe([{"Code": m, "Omschrijving": m, "Eenheid": m, "Inkoop (€)": f"€ {m:.2f}", "Uren": m} for m in c.fetchall()], use_container_width=True)
+    st.dataframe([{"Code": cd, "Omschrijving": nm, "Eenheid": eh, "Inkoop (€)": f"€ {ink:.2f}", "Uren": ur} for cd, nm, eh, ink, ur in c.fetchall()], use_container_width=True)
     conn.close()
 
 with tab4:
