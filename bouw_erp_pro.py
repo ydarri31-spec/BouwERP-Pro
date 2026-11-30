@@ -15,7 +15,7 @@ def init_db():
     c.execute("CREATE TABLE IF NOT EXISTS materialen (id INTEGER PRIMARY KEY, code TEXT UNIQUE, naam TEXT, eenheid TEXT, inkoop REAL, uren REAL)")
     c.execute("CREATE TABLE IF NOT EXISTS projecten (id INTEGER PRIMARY KEY, datum TEXT, klant TEXT, adres TEXT, status TEXT, excl REAL, winst REAL, regels TEXT)")
     c.execute("SELECT COUNT(*) FROM materialen")
-    if c.fetchone()[0] == 0:
+    if c.fetchone() == 0:
         basis = [
             ("KRA-101", "Metal-stud scheidingswand geïsoleerd", "m2", 28.50, 0.65),
             ("KRA-102", "Sloopwerk wandconstructie incl. afvoer", "m2", 12.00, 0.50),
@@ -44,7 +44,7 @@ def init_db():
                         nr += 1
         c.executemany("INSERT INTO materialen (code, naam, eenheid, inkoop, uren) VALUES (?, ?, ?, ?, ?)", basis)
     c.execute("SELECT COUNT(*) FROM projecten")
-    if c.fetchone()[0] == 0:
+    if c.fetchone() == 0:
         dr = json.dumps([{"Code": "KRA-101", "naam": "Metal-stud wand", "eenheid": "m2", "aantal": 45.0, "Uren": 29.3, "arb": 2124.25, "mat_v": 1564.65, "tot": 3688.90}])
         c.executemany("INSERT INTO projecten (datum, klant, adres, status, excl, winst, regels) VALUES (?, ?, ?, ?, ?, ?, ?)", [
             ("28-11-2026", "Van der Valk Vastgoed B.V.", "Lynbaan 35, Leeuwarden", "Gefactureerd", 18450.00, 4120.00, dr),
@@ -228,7 +228,7 @@ with tab3:
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
     alle_mat = c.fetchall()
     conn.close()
-    gefilterd = [m for m in alle_mat if zoek.lower() in m.lower() or zoek.lower() in m.lower()]
+    gefilterd = [(cd, nm, eh, ink, ur) for cd, nm, eh, ink, ur in alle_mat if zoek.lower() in cd.lower() or zoek.lower() in nm.lower()]
     st.caption(f"Toont {len(gefilterd)} van {len(alle_mat)} artikelen")
     rijen_idx = "".join([f"<tr><td><b style='color:#E5C98B;'>{cd}</b></td><td>{nm}</td><td>{eh}</td><td>€ {ink:.2f}</td><td>{ur} u</td></tr>" for cd, nm, eh, ink, ur in gefilterd[:60]])
     st.markdown(f"<table class='kora-tbl'><tr><th>Code</th><th>Omschrijving</th><th>Eenheid</th><th>Inkoop</th><th>Arbeid</th></tr>{rijen_idx}</table>", unsafe_allow_html=True)
@@ -236,4 +236,3 @@ with tab3:
 with tab4:
     st.subheader("🏛️ Bedrijfsprofiel & Licentie")
     bg = st.session_state.bg
-    bg["naam"] = st.text_input("Onderneming", bg["naam"])
