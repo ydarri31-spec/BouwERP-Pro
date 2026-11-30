@@ -272,3 +272,75 @@ with tab1:
         p_bes = maak_pdf("GROOTHANDEL INKOOPORDER", st.session_state.bg, ca["klant"], ca["adres"], ca["regels"], ca["sub"], ca["btw"], ca["tot"])
         d1, d2 = st.columns(2)
         d1.download_button("📄 DOWNLOAD KLANT-OFFERTE (PDF)", p_off, f"KORA_Offerte_{ca['klant']}.pdf", "application/pdf", type="primary", use_container_width=True)
+
+with tab2:
+    st.subheader("📊 Actieve Pijplijn & Directe Facturatie")
+    conn = sqlite3.connect("kora_v3.db")
+    c = conn.cursor()
+    c.execute("SELECT id, datum, klant, adres, status, excl, winst, regels FROM projecten ORDER BY id DESC")
+    rows = c.fetchall()
+    conn.close()
+    tot_omzet = sum(r for r in rows)
+    tot_winst = sum(r for r in rows)
+    st.markdown(f"""
+    <div class="lux-stat-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="lux-stat"><div class="lux-stat-lbl">Totale Pijplijn Omzet</div><div class="lux-stat-val">€ {tot_omzet:,.2f}</div><div class="lux-stat-sub">Exclusief BTW</div></div>
+        <div class="lux-stat"><div class="lux-stat-lbl">Gerealiseerde Materiaalwinst</div><div class="lux-stat-val" style="color:#34D399;">+ € {tot_winst:,.2f}</div><div class="lux-stat-sub">Directe netto marge</div></div>
+    </div>
+    """, unsafe_allow_html=True)
+    for r in rows:
+        pid, dat, kn, ka, stt, ex, wi, rg = r
+        st.markdown(f"""
+        <div class="quote-card" style="padding:16px 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div><b style="color:#E5C98B;">#{pid} • {kn}</b><br><span style="font-size:12px; color:#9CA3AF;">{ka} • {dat} • Status: {stt}</span></div>
+                <div style="text-align:right;"><b style="font-size:18px; color:#FFF;">€ {ex:,.2f}</b><br><span style="font-size:12px; color:#34D399;">Winst: +€ {wi:,.2f}</span></div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        pf = maak_pdf("FACTUUR", st.session_state.bg, kn, ka, json.loads(rg), ex, ex*0.21, ex*1.21)
+        st.download_button(f"🧾 Download Officiële Factuur #{pid} ({kn})", pf, f"KORA_Factuur_{kn}.pdf", "application/pdf", key=f"d_{pid}")
+
+with tab3:
+    st.subheader("📦 KORA Live Groothandel Prijsindex")
+    conn = sqlite3.connect("kora_v3.db")
+    c = conn.cursor()
+    with st.form("add_mat"):
+        fc1, fc2, fc3, fc4, fc5 = st.columns(5)
+        ncode = fc1.text_input("Code", placeholder="KRA-108")
+        nnaam = fc2.text_input("Omschrijving", placeholder="Dakisolatie PIR")
+        neenh = fc3.selectbox("Eenheid", ["m2", "m1", "stuk"])
+        nink = fc4.number_input("Inkoop (€)", min_value=0.0, step=1.0)
+        nuren = fc5.number_input("Uren", min_value=0.0, step=0.1)
+        if st.form_submit_button("➕ Artikel Toevoegen aan Index"):
+            if ncode and nnaam:
+                try:
+                    c.execute("INSERT INTO materialen (code, naam, eenheid, inkoop, uren) VALUES (?, ?, ?, ?, ?)", (ncode, nnaam, neenh, nink, nuren))
+                    conn.commit()
+                    st.success("Toegevoegd!")
+                except Exception:
+                    st.error("Code bestaat al.")
+    c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
+    st.dataframe([{"Artikelcode": m, "Omschrijving": m, "Eenheid": m, "Inkoopprijs": f"€ {m:.2f}", "Arbeidsnorm (uur)": m} for m in c.fetchall()], use_container_width=True)
+    conn.close()
+
+with tab4:
+    st.subheader("🏛️ Bedrijfsprofiel & Licentie")
+    bg = st.session_state.bg
+    c_a, c_b = st.columns(2)
+    with c_a:
+        bg["naam"] = st.text_input("Onderneming", bg["naam"])
+        bg["kvk"] = st.text_input("KvK-nummer", bg["kvk"])
+        bg["btw"] = st.text_input("BTW-identificatienummer", bg["btw"])
+        bg["iban"] = st.text_input("Zakelijke IBAN", bg["iban"])
+    with c_b:
+        st.markdown(f"""
+        <div class="quote-card" style="height:100%;">
+            <span style="color:#E5C98B; font-size:11px; font-weight:800; letter-spacing:2px;">KORA ENTERPRISE LICENSE</span>
+            <h2 style="margin:8px 0; color:#FFF;">{bg['naam']}</h2>
+            <p style="color:#9CA3AF; font-size:13px; margin:4px 0;">KvK: {bg['kvk']}  •  BTW: {bg['btw']}</p>
+            <p style="color:#9CA3AF; font-size:13px; margin:4px 0;">IBAN: {bg['iban']}</p>
+            <hr style="border-color:rgba(255,255,255,0.1); margin:16px 0;">
+            <span style="color:#34D399; font-size:12px; font-weight:700;">✓ Onbeperkt AI-Calculaties & PDF Exports</span>
+        </div>
+        """, unsafe_allow_html=True)
