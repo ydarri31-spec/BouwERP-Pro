@@ -35,22 +35,22 @@ def maak_pdf(titel, bg, klant, adres, regels, sub, btw, tot):
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
     w, h = A4
-    c.setFillColor(colors.HexColor("#090D16"))
+    c.setFillColor(colors.HexColor("#050507"))
     c.rect(0, h - 95, w, 95, fill=1, stroke=0)
     
-    # Gouden KORA Logo icoon op PDF
-    c.setStrokeColor(colors.HexColor("#D4AF37"))
-    c.setLineWidth(2)
-    c.rect(40, h - 62, 26, 26, fill=0, stroke=1)
-    c.line(40, h - 49, 66, h - 36)
-    c.line(48, h - 49, 66, h - 62)
+    # Architectonisch KORA Logo op PDF
+    c.setStrokeColor(colors.HexColor("#E2C792"))
+    c.setLineWidth(2.2)
+    c.line(42, h - 34, 42, h - 66)
+    c.line(48, h - 50, 64, h - 34)
+    c.line(48, h - 50, 64, h - 66)
 
-    c.setFillColor(colors.HexColor("#D4AF37"))
+    c.setFillColor(colors.HexColor("#E2C792"))
     c.setFont("Helvetica-Bold", 22)
-    c.drawString(78, h - 52, f"{bg['naam'].upper()}  |  {titel}")
-    c.setFillColor(colors.white)
+    c.drawString(78, h - 50, f"{bg['naam'].upper()}  |  {titel}")
+    c.setFillColor(colors.HexColor("#A1A1AA"))
     c.setFont("Helvetica", 9)
-    c.drawString(78, h - 70, f"KvK: {bg['kvk']}   •   BTW: {bg['btw']}   •   IBAN: {bg['iban']}")
+    c.drawString(78, h - 68, f"KvK: {bg['kvk']}   •   BTW: {bg['btw']}   •   IBAN: {bg['iban']}")
 
     c.setFillColor(colors.black)
     c.setFont("Helvetica-Bold", 11)
@@ -59,7 +59,7 @@ def maak_pdf(titel, bg, klant, adres, regels, sub, btw, tot):
     c.drawString(40, h - 146, f"Datum: {datetime.now().strftime('%d-%m-%Y')}   •   Dossier: KRA-{datetime.now().strftime('%H%M')}")
 
     y = h - 185
-    c.setFillColor(colors.HexColor("#F1F5F9"))
+    c.setFillColor(colors.HexColor("#F4F4F5"))
     c.rect(40, y - 5, w - 80, 22, fill=1, stroke=0)
     c.setFillColor(colors.black)
     c.setFont("Helvetica-Bold", 9)
@@ -94,49 +94,66 @@ st.set_page_config(page_title="KORA | Autonomous Enterprise OS", page_icon="❖"
 
 st.markdown("""
 <style>
+@import url('https://googleapis.com');
+html, body, [class*="css"] {font-family: 'Inter', sans-serif;}
 #MainMenu {visibility: hidden;}
 header {visibility: hidden;}
 footer {visibility: hidden;}
-.stApp {background-color: #090D16; color: #F8FAFC;}
+
+.stApp {
+    background: radial-gradient(circle at top right, #161822 0%, #050507 55%);
+    color: #F4F4F6;
+}
 div[data-testid="stMetric"] {
-    background: linear-gradient(145deg, #111827, #0B0F19);
-    border: 1px solid #1F2937;
-    border-left: 4px solid #D4AF37;
-    padding: 18px;
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    background: rgba(255, 255, 255, 0.025);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 2px solid #E2C792;
+    padding: 20px;
+    border-radius: 14px;
 }
 .stButton>button[kind="primary"] {
-    background: linear-gradient(90deg, #E5C158, #B8860B);
-    color: #090D16;
-    font-weight: 900;
-    font-size: 15px;
-    letter-spacing: 1px;
+    background: linear-gradient(135deg, #F3E5AB 0%, #C5A059 100%);
+    color: #050507;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 1.2px;
     border: none;
     border-radius: 10px;
-    padding: 0.75rem 1.5rem;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+    padding: 0.8rem 1.5rem;
+    box-shadow: 0 8px 25px rgba(197, 160, 89, 0.25);
+    transition: all 0.2s ease;
 }
-.kora-banner {
-    background: linear-gradient(135deg, #111827 0%, #090D16 100%);
-    border: 1px solid #293548;
-    border-radius: 18px;
-    padding: 28px;
-    margin-bottom: 24px;
+.kora-header {
+    background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(226, 199, 146, 0.25);
+    border-radius: 20px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
     display: flex;
     align-items: center;
-    gap: 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    gap: 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
 }
-.gold-pill {
-    background-color: rgba(212, 175, 55, 0.15);
-    color: #E5C158;
-    padding: 4px 12px;
-    border-radius: 20px;
+.kora-tag {
+    color: #E2C792;
     font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    border: 1px solid rgba(212, 175, 55, 0.4);
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+}
+.stTabs [data-baseweb="tab-list"] {
+    gap: 12px;
+    background-color: rgba(255,255,255,0.02);
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+.stTabs [aria-selected="true"] {
+    background-color: rgba(226, 199, 146, 0.15) !important;
+    color: #E2C792 !important;
+    border-radius: 8px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -144,23 +161,32 @@ div[data-testid="stMetric"] {
 if "bg" not in st.session_state:
     st.session_state.bg = {"naam": "KORA", "kvk": "84920192", "btw": "NL863291042B01", "iban": "NL91RABO0123456789"}
 
-# CUSTOM LUXE SVG LOGO + MERKHEADER
+# LUXE 3D-STIJL ARCHITECTONISCH LOGO + HEADER
 st.markdown("""
-<div class="kora-banner">
-    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
-        <rect x="2" y="2" width="60" height="60" rx="14" fill="#090D16" stroke="#D4AF37" stroke-width="3"/>
-        <path d="M20 16V48M20 32L44 16M27 27.5L44 48" stroke="#E5C158" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="44" cy="32" r="3.5" fill="#D4AF37"/>
+<div class="kora-header">
+    <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://w3.org">
+        <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F7E8C3"/>
+                <stop offset="50%" stop-color="#D4AF37"/>
+                <stop offset="100%" stop-color="#8C6D23"/>
+            </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="64" height="64" rx="18" fill="#090A0F" stroke="url(#goldGrad)" stroke-width="2.5"/>
+        <path d="M22 18V50" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M29 34L47 18" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M29 34L47 50" stroke="#F4F4F6" stroke-width="4.5" stroke-linecap="round"/>
+        <polygon points="47,31 51,34 47,37 43,34" fill="#E2C792"/>
     </svg>
     <div>
-        <span class="gold-pill">GLOBAL AUTONOMOUS OPERATING SYSTEM</span>
-        <h1 style="margin: 8px 0 2px 0; font-size: 38px; font-weight: 900; letter-spacing: 6px; color: #FFFFFF;">KORA</h1>
-        <p style="margin: 0; color: #94A3B8; font-size: 14px;">Autonomous Construction & Enterprise Intelligence — Van opname op locatie naar offerte, marge-analyse en groothandel-inkoop in 10 seconden.</p>
+        <div class="kora-tag">AUTONOMOUS ENTERPRISE INTELLIGENCE</div>
+        <h1 style="margin: 4px 0 4px 0; font-size: 40px; font-weight: 900; letter-spacing: 8px; color: #FFFFFF;">KORA</h1>
+        <p style="margin: 0; color: #A1A1AA; font-size: 14px; font-weight: 300;">Precision Construction Operating System — Real-time calculatie, marge-optimalisatie en directe inkoopautomatisering.</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(["❖ KORA AI-Engine", "📊 Pijplijn & Facturatie", "📦 Live Prijsindex", "🏛️ Bedrijfsprofiel"])
+tab1, tab2, tab3, tab4 = st.tabs(["❖ AI-Calculatie Engine", "📊 Pijplijn & Facturatie", "📦 Live Prijsindex", "🏛️ Bedrijfsprofiel"])
 
 def bereken_regels(items, uurtarief, opslag):
     conn = sqlite3.connect("kora_global.db")
@@ -267,5 +293,3 @@ with tab4:
     bg = st.session_state.bg
     bg["naam"] = st.text_input("Onderneming", bg["naam"])
     bg["kvk"] = st.text_input("KvK-nummer", bg["kvk"])
-    bg["btw"] = st.text_input("BTW-identificatienummer", bg["btw"])
-    bg["iban"] = st.text_input("Zakelijke IBAN", bg["iban"])
