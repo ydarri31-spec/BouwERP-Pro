@@ -243,3 +243,174 @@ if "bedrijfsgegevens" not in st.session_state:
     }
 
 
+# --- SCHERM 1: SPRAAK & FOTO AI-CALCULATIE ---
+if menu == "1. Spraak & Foto AI-Calculatie":
+    st.header("🎙️ Autonome AI-Projectleider (Spraak, Foto & Auto-Mail)")
+    
+    col1, col2 = st.columns([1, 1.2])
+    with col1:
+        klant_naam = st.text_input("Klantnaam", placeholder="Bijv. Familie De Jong")
+        klant_email = st.text_input("E-mailadres klant", placeholder="klant@voorbeeld.nl")
+        klant_adres = st.text_input("Projectadres", placeholder="Bijv. Voorstreek 42, Leeuwarden")
+        foto = st.file_uploader("📸 Upload bouwplaatsfoto / plattegrond", type=["jpg", "jpeg", "png"])
+        if foto:
+            st.image(Image.open(foto), use_container_width=True)
+
+    with col2:
+        st.subheader("Spreek de klus in óf typ notities:")
+        audio_opname = st.audio_input("🎙️ Druk op opnemen en vertel wat er moet gebeuren")
+        
+        opdracht_tekst = st.text_area(
+            "Of typ / vul aan:",
+            height=150,
+            placeholder="Bijv: Woonkamer renovatie. Oude tussenmuur van 5m bij 2.6m slopen, afvoercontainer regelen. Nieuwe geïsoleerde metal-stud wand plaatsen met 1 deurkozijn. Daarna 35m2 stucen en 6 stopcontacten infrezen."
+        )
+
+    if st.button("⚡ Bereken, Sla Op & Maak Documenten", type="primary", use_container_width=True):
+        if not api_key or not klant_naam or (not opdracht_tekst and not audio_opname):
+            st.error("Vul je OpenAI API Key, klantnaam en een spraakopname of tekst in.")
+        else:
+            with st.spinner("🤖 AI luistert, kijkt en berekent met actuele groothandelsprijzen..."):
+                try:
+                    client = openai.OpenAI(api_key=api_key)
+                    
+                    volledige_opdracht = opdracht_tekst
+                    if audio_opname is not None:
+                        transcriptie = client.audio.transcriptions.create(
+                            model="whisper-1",
+                            file=audio_opname
+                        )
+                        st.info(f"🎙️ **Ingesproken tekst herkend:** {transcriptie.text}")
+                        volledige_opdracht = f"{transcriptie.text}\n{opdracht_tekst}".strip()
+
+                    conn = sqlite3.connect("bouwai_enterprise.db")
+                    c = conn.cursor()
+                    c.execute("SELECT artikelcode, naam, eenheid, inkoopprijs, arbeidsuren_per_eenheid FROM materialen")
+                    catalogus = c.fetchall()
+                    conn.close()
+
+                    catalogus_tekst = "\n".join([f"{m}: {m} (per {m})" for m in catalogus])
+                    catalogus_dict = {m: m for m in catalogus}
+
+                    prompt = f"""
+                    Je bent een technische bouwcalculator. Analyseer de klusbeschrijving (en foto) en vertaal dit UITSLUITEND naar exacte hoeveelheden uit onderstaande artikelcatalogus.
+                    
+                    CATALOGUS:
+                    {catalogus_tekst}
+                    
+                    Geef ALLEEN een valide JSON-lijst terug in exact dit formaat, zonder extra tekst:
+                    [
+                        {{"artikelcode": "BM-101", "aantal": 13.0, "toelichting": "5m x 2.6m wand"}}
+                    ]
+                    """
+
+                    user_content = [{"type": "text", "text": volledige_opdracht}]
+                    if foto:
+                        b64 = base64.b64encode(foto.getvalue()).decode("utf-8")
+                        user_content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}})
+
+                    response = client.chat.completions.create(
+                        model="gpt-4o",
+                        messages=[
+                            {"role": "system", "content": prompt},
+                            {"role": "user", "content": user_content}
+                        ],
+                        temperature=0.0
+                    )
+
+                    raw_json = response.choices.message.content.strip().replace("```json", "").replace("```", "")
+                    gekozen_items = json.loads(raw_json)
+
+                    regels = []
+                    totaal_arbeid = 0.0
+                    totaal_materiaal_verkoop = 0.0
+                    totaal_materiaal_inkoop = 0.0
+
+                    for item in gekozen_items:
+                        code = item["artikelcode"]
+                        if code in catalogus_dict:
+                            _, naam, eenheid, inkoop, uren_per_eenheid = catalogus_dict[code]
+                            aantal = float(item["aantal"])
+                            
+                            arbeid_uren = aantal * uren_per_eenheid
+                            arbeid_kosten = arbeid_uren * uurtarief
+                            
+                            mat_inkoop = aantal * inkoop
+                            mat_verkoop = mat_inkoop * (1 + materiaal_opslag / 100)
+                            regel_totaal = arbeid_kosten + mat_verkoop
+
+                            totaal_arbeid += arbeid_kosten
+                            totaal_materiaal_verkoop += mat_verkoop
+                            totaal_materiaal_inkoop += mat_inkoop
+
+                            regels.append({
+                                "code": code,
+                                "naam": naam,
+                                "eenheid": eenheid,
+                                "aantal": aantal,
+                                "uren": arbeid_uren,
+                                "arbeid_totaal": arbeid_kosten,
+                                "materiaal_inkoop": mat_inkoop,
+                                "materiaal_verkoop": mat_verkoop,
+                                "regel_totaal": regel_totaal
+                            })
+
+                    subtotaal = totaal_arbeid + totaal_materiaal_verkoop
+                    btw = subtotaal * 0.21
+                    totaal_incl = subtotaal + btw
+                    bruto_winst_materiaal = totaal_materiaal_verkoop - totaal_materiaal_inkoop
+
+                    conn = sqlite3.connect("bouwai_enterprise.db")
+                    c = conn.cursor()
+                    c.execute('''INSERT INTO projecten (datum, klant_naam, klant_email, klant_adres, status, totaal_excl, winst_marge, calculatie_json)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                              (datetime.now().strftime("%Y-%m-%d %H:%M"), klant_naam, klant_email, klant_adres, "Offerte Verzonden", subtotaal, bruto_winst_materiaal, json.dumps(regels)))
+                    conn.commit()
+                    conn.close()
+
+                    st.session_state.laatste_calculatie = {
+                        "klant_naam": klant_naam,
+                        "klant_email": klant_email,
+                        "klant_adres": klant_adres,
+                        "regels": regels,
+                        "totaal_arbeid": totaal_arbeid,
+                        "totaal_materiaal": totaal_materiaal_verkoop,
+                        "totaal_inkoop": totaal_materiaal_inkoop,
+                        "subtotaal": subtotaal,
+                        "btw": btw,
+                        "totaal_incl": totaal_incl,
+                        "winst": bruto_winst_materiaal
+                    }
+                    st.success("✅ Calculatie afgerond en opgeslagen in je dashboard!")
+
+                except Exception as e:
+                    st.error(f"Er ging iets mis: {e}")
+
+    if "laatste_calculatie" in st.session_state:
+        calc = st.session_state.laatste_calculatie
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Offerte Excl. BTW", f"€ {calc['subtotaal']:,.2f}")
+        m2.metric("Offerte Incl. BTW", f"€ {calc['totaal_incl']:,.2f}")
+        m3.metric("Totaal Arbeidsuren", f"{sum(r['uren'] for r in calc['regels']):.1f} uur")
+        m4.metric("Netto Materiaalwinst", f"€ {calc['winst']:,.2f}")
+
+        st.dataframe(calc["regels"], use_container_width=True)
+
+        pdf_offerte = genereer_document_pdf("OFFERTE", st.session_state.bedrijfsgegevens, calc["klant_naam"], calc["klant_adres"], calc["regels"], calc["totaal_arbeid"], calc["totaal_materiaal"], calc["subtotaal"], calc["btw"], calc["totaal_incl"])
+        pdf_bestelbon = genereer_bestelbon_pdf(st.session_state.bedrijfsgegevens, calc["klant_naam"], calc["klant_adres"], calc["regels"], calc["totaal_inkoop"])
+
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            st.download_button("📄 Download Klant-Offerte (PDF)", data=pdf_offerte, file_name=f"Offerte_{calc['klant_naam']}.pdf", mime="application/pdf", use_container_width=True)
+        with c2:
+            st.download_button("🚚 Download Bestelbon (PDF)", data=pdf_bestelbon, file_name=f"Bestelbon_{calc['klant_naam']}.pdf", mime="application/pdf", use_container_width=True)
+        with c3:
+            if st.button("📧 Mail Offerte & Bestelbon Direct", type="primary", use_container_width=True):
+                bg = st.session_state.bedrijfsgegevens
+                if not bg["email"] or not bg["wachtwoord"]:
+                    st.warning("Vul eerst je e-mailgegevens in bij tabblad '4. E-mail & Bedrijfsinstellingen'.")
+                else:
+                    try:
+                        if calc["klant_email"]:
+                            verstuur_email_met_pdf(bg["smtp_server"], bg["smtp_port"], bg["email"], bg["wachtwoord"], calc["klant_email"], f"Offerte renovatie - {bg['naam']}", f"Beste {calc['klant_naam']},\n\nHierbij ontvangt u onze offerte.\n\nMet vriendelijke groet,\n{bg['naam']}", pdf_offerte, f"Offerte_{calc['klant_naam']}.pdf")
+                        verstuur_email_met_pdf(bg["smtp_server"], bg["smtp_port"], bg["email"], bg["wachtwoord"], bg["groothandel_email"], f"Bestelling project {calc['klant_naam']}", f"Beste,\n\nGraag leveren op {calc['klant_adres']}.\n\nGroet,\n{bg['naam']}", pdf_bestelbon, f"Bestelbon_{calc['klant_naam']}.pdf")
