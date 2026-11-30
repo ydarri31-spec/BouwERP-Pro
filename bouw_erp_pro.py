@@ -3,7 +3,6 @@ import sqlite3
 import json
 import os
 from datetime import datetime
-import openai
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
@@ -63,45 +62,24 @@ def maak_pdf(titel, bg, klant, adres, regels, sub, btw, tot):
     c.rect(0, h - 90, w, 90, fill=1, stroke=0)
     c.setStrokeColor(colors.HexColor("#E5C98B"))
     c.setLineWidth(2.5)
-    c.line(42, h - 32, 42, h - 64)
-    c.line(48, h - 48, 64, h - 32)
-    c.line(48, h - 48, 64, h - 64)
-    c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 20)
+    c.line(42, h - 32, 42, h - 64); c.line(48, h - 48, 64, h - 32); c.line(48, h - 48, 64, h - 64)
+    c.setFillColor(colors.white); c.setFont("Helvetica-Bold", 20)
     c.drawString(76, h - 48, f"{bg['naam'].upper()} | {titel}")
-    c.setFillColor(colors.HexColor("#9CA3AF"))
-    c.setFont("Helvetica", 9)
+    c.setFillColor(colors.HexColor("#9CA3AF")); c.setFont("Helvetica", 9)
     c.drawString(76, h - 65, f"KvK: {bg['kvk']} • BTW: {bg['btw']} • IBAN: {bg['iban']}")
-    c.setFillColor(colors.black)
-    c.setFont("Helvetica-Bold", 11)
+    c.setFillColor(colors.black); c.setFont("Helvetica-Bold", 11)
     c.drawString(40, h - 125, f"Opdrachtgever: {klant} ({adres})")
-    c.setFont("Helvetica", 9)
-    c.drawString(40, h - 140, f"Datum: {datetime.now().strftime('%d-%m-%Y')} • Dossier: KRA-{datetime.now().strftime('%H%M')}")
     y = h - 175
-    c.setFillColor(colors.HexColor("#F3F4F6"))
-    c.rect(40, y - 5, w - 80, 20, fill=1, stroke=0)
-    c.setFillColor(colors.black)
     c.setFont("Helvetica-Bold", 9)
-    c.drawString(45, y + 2, "Omschrijving")
-    c.drawString(300, y + 2, "Aantal")
-    c.drawString(365, y + 2, "Arbeid")
-    c.drawString(430, y + 2, "Materiaal")
-    c.drawString(495, y + 2, "Totaal")
-    y -= 22
+    c.drawString(45, y, "Omschrijving | Aantal | Arbeid | Materiaal | Totaal")
+    y -= 20
     c.setFont("Helvetica", 9)
     for r in regels:
-        c.drawString(45, y, r["naam"][:45])
-        c.drawString(300, y, f"{r['aantal']} {r['eenheid']}")
-        c.drawString(365, y, f"€ {r['arb']:.2f}")
-        c.drawString(430, y, f"€ {r['mat_v']:.2f}")
-        c.drawString(495, y, f"€ {r['tot']:.2f}")
+        c.drawString(45, y, f"{r['naam'][:38]} | {r['aantal']} {r['eenheid']} | €{r['arb']:.2f} | €{r['mat_v']:.2f} | €{r['tot']:.2f}")
         y -= 18
     y -= 15
-    c.line(330, y + 10, w - 40, y + 10)
     c.setFont("Helvetica-Bold", 10)
-    c.drawString(340, y - 8, f"Excl. BTW: € {sub:.2f}")
-    c.drawString(340, y - 24, f"BTW 21%: € {btw:.2f}")
-    c.drawString(340, y - 42, f"TOTAAL INCL. BTW: € {tot:.2f}")
+    c.drawString(45, y, f"Excl. BTW: €{sub:.2f}  •  BTW 21%: €{btw:.2f}  •  TOTAAL INCL. BTW: €{tot:.2f}")
     c.save()
     buf.seek(0)
     return buf
@@ -199,7 +177,6 @@ with tab1:
         d1, d2 = st.columns(2)
         d1.download_button("📄 DOWNLOAD KLANT-OFFERTE (PDF)", p_off, f"KORA_Offerte_{ca['klant']}.pdf", "application/pdf", type="primary", use_container_width=True)
         d2.download_button("🚚 DOWNLOAD INKOOPORDER (PDF)", p_bes, f"KORA_Inkooporder_{ca['klant']}.pdf", "application/pdf", use_container_width=True)
-
 with tab2:
     st.subheader("📊 Opgeslagen Projecten & Facturen")
     conn = sqlite3.connect("kora_pro_v6.db")
@@ -236,3 +213,8 @@ with tab3:
 with tab4:
     st.subheader("🏛️ Bedrijfsprofiel & Licentie")
     bg = st.session_state.bg
+    bg["naam"] = st.text_input("Onderneming", bg["naam"])
+    bg["kvk"] = st.text_input("KvK-nummer", bg["kvk"])
+    bg["btw"] = st.text_input("BTW-nummer", bg["btw"])
+    bg["iban"] = st.text_input("Zakelijke IBAN", bg["iban"])
+    st.markdown(f"<div class='card'><span style='color:#E5C98B; font-size:11px; font-weight:700;'>ACTIVE ENTERPRISE LICENSE</span><h3 style='margin:4px 0; color:#FFF;'>{bg['naam']}</h3><span style='color:#9CA3AF;'>KvK: {bg['kvk']} • BTW: {bg['btw']} • IBAN: {bg['iban']}</span></div>", unsafe_allow_html=True)
