@@ -222,16 +222,16 @@ with tab2:
 
 with tab3:
     st.subheader("📦 Live Groothandel Prijsindex (510 Artikelen)")
-    zoek = st.text_input("🔍 Zoek in 510 bouwmaterialen (bijv. Warmtepomp, Kozijn, Beton, Elektra):", "")
+    zoek = st.text_input("🔍 Zoek in alle 510 bouwmaterialen:", "")
     conn = sqlite3.connect("kora_pro_v6.db")
     c = conn.cursor()
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
     alle_mat = c.fetchall()
     conn.close()
     gefilterd = [(cd, nm, eh, ink, ur) for cd, nm, eh, ink, ur in alle_mat if zoek.lower() in cd.lower() or zoek.lower() in nm.lower()]
-    st.caption(f"Toont {len(gefilterd)} van {len(alle_mat)} artikelen")
-    rijen_idx = "".join([f"<tr><td><b style='color:#E5C98B;'>{cd}</b></td><td>{nm}</td><td>{eh}</td><td>€ {ink:.2f}</td><td>{ur} u</td></tr>" for cd, nm, eh, ink, ur in gefilterd[:60]])
-    st.markdown(f"<table class='kora-tbl'><tr><th>Code</th><th>Omschrijving</th><th>Eenheid</th><th>Inkoop</th><th>Arbeid</th></tr>{rijen_idx}</table>", unsafe_allow_html=True)
+    st.caption(f"Toont alle {len(gefilterd)} van {len(alle_mat)} artikelen")
+    rijen_idx = "".join([f"<tr><td><b style='color:#E5C98B;'>{cd}</b></td><td>{nm}</td><td>{eh}</td><td>€ {ink:.2f}</td><td>{ur} u</td></tr>" for cd, nm, eh, ink, ur in gefilterd])
+    st.markdown(f"<div style='max-height:450px; overflow-y:auto;'><table class='kora-tbl'><tr><th>Code</th><th>Omschrijving</th><th>Eenheid</th><th>Inkoop</th><th>Arbeid</th></tr>{rijen_idx}</table></div>", unsafe_allow_html=True)
 
 with tab4:
     st.subheader("🏛️ Bedrijfsprofiel & Licentie")
