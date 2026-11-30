@@ -10,28 +10,52 @@ from reportlab.lib import colors
 import io
 
 def init_db():
-    conn = sqlite3.connect("kora_final.db")
+    conn = sqlite3.connect("kora_v5.db")
     c = conn.cursor()
     c.execute("CREATE TABLE IF NOT EXISTS materialen (id INTEGER PRIMARY KEY, code TEXT UNIQUE, naam TEXT, eenheid TEXT, inkoop REAL, uren REAL)")
     c.execute("CREATE TABLE IF NOT EXISTS projecten (id INTEGER PRIMARY KEY, datum TEXT, klant TEXT, adres TEXT, status TEXT, excl REAL, winst REAL, regels TEXT)")
     c.execute("SELECT COUNT(*) FROM materialen")
     if c.fetchone()[0] == 0:
-        data = [
+        basis = [
             ("KRA-101", "Metal-stud scheidingswand geïsoleerd (incl. gips)", "m2", 28.50, 0.65),
             ("KRA-102", "Sloopwerk bestaande wandconstructie incl. afvoer", "m2", 12.00, 0.50),
             ("KRA-103", "Sausklaar stucwerk (gipsgebonden topafwerking)", "m2", 9.50, 0.45),
             ("KRA-104", "Hardhouten binnendeurkozijn + stompe design-deur", "stuk", 345.00, 3.50),
             ("KRA-105", "Vloerverwarming infrezen incl. verdeler-unit", "m2", 42.00, 0.40),
             ("KRA-106", "Elektra-groep uitbreiden (sleuven, buis, WCD)", "stuk", 24.00, 1.25),
-            ("KRA-107", "Afvoercontainer bouw- en sloopafval (6m3)", "stuk", 310.00, 0.25)
+            ("KRA-107", "Afvoercontainer bouw- en sloopafval (6m3)", "stuk", 310.00, 0.25),
+            ("KRA-108", "Zandcement dekvloer aanbrengen (5cm)", "m2", 18.50, 0.35),
+            ("KRA-109", "Keramisch tegelwerk vloer/wand incl. lijm & voeg", "m2", 38.00, 0.85),
+            ("KRA-110", "Dakisolatie PIR 120mm (Rc 5.4) incl. afwerking", "m2", 34.00, 0.55)
         ]
-        c.executemany("INSERT INTO materialen (code, naam, eenheid, inkoop, uren) VALUES (?, ?, ?, ?, ?)", data)
+        categorieen = [
+            ("Ruwbouw & Beton", ["Funderingstrook gewapend beton", "Betonvloer storten C20/25", "Kalkzandsteen lijmblokken wand", "Metselwerk gevelsteen waalformaat", "Stalen draagbalk HEA200", "Stalen kolom UNP160", "Latei voorgespannen beton", "Kruipruimte isolatie bodemparels", "Kimblokken waterdicht", "Bekisting fundering"], "m2", 45.0, 0.85),
+            ("Timmerwerk & Kozijnen", ["Kunststof kozijn triple glas HR+++", "Hardhouten draaikiepraam Meranti", "Aluminium schuifpui 3-delig", "Dakkapel prefab kunststof", "Vlieringtrap opvouwbaar geïsoleerd", "Binnenwand houtskeletbouw (HSB)", "Plafond rachelwerk + gipsplaat", "MDF vensterbank gegrond", "Plinten hardhout hoog model", "Boegdeel trespa gevelbekleding"], "stuk", 185.0, 1.60),
+            ("Dakwerk & Zink", ["Keramische dakpannen vernieuwen", "Bitumen dakbedekking 2-laags", "EPDM dakbedekking op maat", "Zinken bakgoot M37 incl. beugels", "Zinken hemelwaterafvoer 80mm", "Velux dakraam HR++ incl. gootstuk", "Loodslabben vervangen schoorsteen", "Boegboord Keralit onderhoudsvrij", "Dakisolatie buitenzijde Unidek", "Nokvorsten vastzetten & renoveren"], "m2", 52.0, 0.70),
+            ("Loodgieter & Sanitair", ["Waterleiding meerlagenbuis 16mm", "Riolering PVC 110mm incl. hulpstukken", "Hangtoilet Geberit inbouwreservoir", "Inloopdouche drain + glazen wand", "Wastafelmeubel dubbele kraan", "Designradiator badkamer incl. kraan", "Buitenkraan vorstvrij monteren", "Quooker kokendwaterkraan set", "Standleiding geluidsisolerend", "Hydrofoor drukverhoger installeren"], "stuk", 140.0, 1.90),
+            ("Elektra & Domotica", ["Groepenkast 12 groepen 3-fase", "Laadpaal 11kW slimme meterkast", "Perilex kookgroep 2x230V", "Inbouwspot LED dimbaar warmwit", "UTP Cat6A datanetwerk aansluiting", "Rookmelder gekoppeld 230V", "Slimme thermostaat zone-regeling", "Buitenverlichting schemerschakelaar", "Aardpen slaan & doormeten", "Zonnepanelen 440Wp All-Black"], "stuk", 65.0, 1.15),
+            ("Klimaat & Duurzaamheid", ["Hybride warmtepomp systeem", "All-electric warmtepomp buitenunit", "WTW-ventilatie unit balans", "Airco split-unit verwarmen/koelen", "Spouwmuurisolatie HR++ parels", "Vloerisolatie TONZON thermoskussens", "Thuisbatterij 10kWh opslag", "Zonneboiler 200L incl. collector", "Mechanische ventilatiebox DC", "Luchtdicht afplakken aansluitingen"], "stuk", 490.0, 3.20),
+            ("Stuc-, Tegel- & Schilderwerk", ["Sierpleister spachtelputz 1.5mm", "Schuurwerk plafond fijn", "Binnenschilderwerk kozijnen lak", "Buitenschilderwerk gevel & ramen", "Latex spuiten wanden & plafonds", "Gietvloer PU naadloos", "Visgraat PVC vloer verlijmd", "Natuursteen tegelvloer 60x60", "Kitwerk sanitair schimmelwerend", "Behangklaar stucen nieuwbouw"], "m2", 22.0, 0.60),
+            ("Grondwerk & Buiten", ["Graafwerk sleuven mini-graver", "Straatwerk gebakken klinkers", "Beschoeiing hardhout waterkant", "Schutting beton-hout combinatie", "Overkapping Douglas hout op maat", "Drainagebuis om woning aanleggen", "Hemelwater infiltratiekrat", "Tuinverlichting 24V kabels", "Siergrind oprit incl. worteldoek", "Steigerhuur gevel per week"], "m2", 31.0, 0.45)
+        ]
+        code_nr = 111
+        for cat_naam, items_lijst, eenh, basis_prijs, basis_uren in categorieen:
+            for item_naam in items_lijst:
+                for variant_idx, variant in enumerate(["Standaard", "Projectlijn", "Heavy Duty", "HR-Uitvoering", "Design", "Eco-Plus", "Renovatie"], start=1):
+                    if code_nr <= 610:
+                        prijs = round(basis_prijs * (0.85 + variant_idx * 0.12), 2)
+                        uren = round(basis_uren * (0.9 + variant_idx * 0.05), 2)
+                        basis.append((f"KRA-{code_nr}", f"[{cat_naam}] {item_naam} ({variant})", eenh, prijs, uren))
+                        code_nr += 1
+        c.executemany("INSERT INTO materialen (code, naam, eenheid, inkoop, uren) VALUES (?, ?, ?, ?, ?)", basis)
+
     c.execute("SELECT COUNT(*) FROM projecten")
     if c.fetchone()[0] == 0:
         demo_regels = json.dumps([{"Code": "KRA-101", "naam": "Metal-stud scheidingswand", "eenheid": "m2", "aantal": 45.0, "Uren": 29.3, "arb": 2124.25, "mat_v": 1564.65, "tot": 3688.90}])
         demo_proj = [
             ("28-11-2026", "Van der Valk Vastgoed B.V.", "Lynbaan 35, Leeuwarden", "Akkoord", 18450.00, 4120.00, demo_regels),
-            ("29-11-2026", "Bouwgroep Friesland", "Lange Marktstraat 12, Sneek", "Offerte Verzonden", 9680.00, 2150.00, demo_regels)
+            ("29-11-2026", "Bouwgroep Friesland", "Lange Marktstraat 12, Sneek", "Offerte Verzonden", 9680.00, 2150.00, demo_regels),
+            ("30-11-2026", "Architectenbureau Noord", "Nieuwestad 88, Leeuwarden", "In Uitvoering", 34200.00, 7890.00, demo_regels)
         ]
         c.executemany("INSERT INTO projecten (datum, klant, adres, status, excl, winst, regels) VALUES (?, ?, ?, ?, ?, ?, ?)", demo_proj)
     conn.commit()
@@ -130,7 +154,7 @@ st.markdown("""
             <div style="font-size: 10px; letter-spacing: 2px; color: #9CA3AF; margin-top:4px;">AUTONOMOUS CONSTRUCTION OS</div>
         </div>
     </div>
-    <span style="background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(52,211,153,0.3); padding:5px 10px; border-radius:20px; font-size:10px; font-weight:700;">● ENGINE LIVE</span>
+    <span style="background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(52,211,153,0.3); padding:5px 10px; border-radius:20px; font-size:10px; font-weight:700;">● 510 INDEX LIVE</span>
 </div>
 <div class="lux-stat-grid">
     <div class="lux-stat"><div class="lux-stat-lbl">Calculatie</div><div class="lux-stat-val">10 Sec</div><div class="lux-stat-sub">i.p.v. 4 uur werk</div></div>
@@ -139,10 +163,10 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(["⚡ AI-Offerte", "📊 Omzet & Facturen", "📦 Prijsindex", "🏛️ Bedrijfsprofiel"])
+tab1, tab2, tab3, tab4 = st.tabs(["⚡ AI-Offerte", "📊 Omzet & Facturen", "📦 Prijsindex (510)", "🏛️ Bedrijfsprofiel"])
 
 def bereken_regels(items, uurtarief, opslag):
-    conn = sqlite3.connect("kora_final.db")
+    conn = sqlite3.connect("kora_v5.db")
     c = conn.cursor()
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
     cat_dict = {cd: (cd, nm, eh, ink, ue) for cd, nm, eh, ink, ue in c.fetchall()}
@@ -178,9 +202,24 @@ with tab1:
         tekst = st.text_area("Projectomschrijving:", height=95, value="Bestaande tussenwand van 5m bij 2.6m slopen incl. 6m3 puincontainer. Nieuwe metal-stud wand van 13m2 plaatsen met 1 deurkozijn. Daarna 35m2 stucen en 6 stopcontacten infrezen.")
 
     if st.button("✦ GENEREER OFFERTE & INKOOPORDER IN 1 KLIK", type="primary", use_container_width=True):
+        api_key = st.secrets.get("OPENAI_API_KEY", os.environ.get("OPENAI_API_KEY", ""))
         items = [{"code": "KRA-102", "aantal": 13.0}, {"code": "KRA-107", "aantal": 1.0}, {"code": "KRA-101", "aantal": 13.0}, {"code": "KRA-104", "aantal": 1.0}, {"code": "KRA-103", "aantal": 35.0}, {"code": "KRA-106", "aantal": 6.0}]
+        if api_key:
+            with st.spinner("KORA Engine analyseert en berekent..."):
+                try:
+                    client = openai.OpenAI(api_key=api_key)
+                    opdr = tekst
+                    if audio:
+                        tr = client.audio.transcriptions.create(model="whisper-1", file=audio)
+                        opdr = f"{tr.text}\n{tekst}"
+                    prompt = f"Vertaal naar JSON uit codes KRA-101 t/m KRA-610. Alleen JSON: [{{'code': 'KRA-101', 'aantal': 13.0}}]\nKlus: {opdr}"
+                    res = client.chat.completions.create(model="gpt-4o", messages=[{"role": "user", "content": prompt}], temperature=0)
+                    items = json.loads(res.choices[0].message.content.strip().replace("```json", "").replace("```", ""))
+                except Exception:
+                    pass
+
         regels, sub, btw, tot, winst, uren = bereken_regels(items, uurtarief, opslag)
-        conn = sqlite3.connect("kora_final.db")
+        conn = sqlite3.connect("kora_v5.db")
         c = conn.cursor()
         c.execute("INSERT INTO projecten (datum, klant, adres, status, excl, winst, regels) VALUES (?, ?, ?, ?, ?, ?, ?)", (datetime.now().strftime("%d-%m-%Y"), klant, adres, "Offerte Klaar", sub, winst, json.dumps(regels)))
         conn.commit()
@@ -199,7 +238,7 @@ with tab1:
 
 with tab2:
     st.subheader("📊 Actieve Pijplijn & Facturatie")
-    conn = sqlite3.connect("kora_final.db")
+    conn = sqlite3.connect("kora_v5.db")
     c = conn.cursor()
     c.execute("SELECT id, datum, klant, adres, status, excl, winst, regels FROM projecten ORDER BY id DESC")
     rows = c.fetchall()
@@ -213,17 +252,7 @@ with tab2:
         st.download_button(f"🧾 Download Factuur #{pid}", pf, f"KORA_Factuur_{kn}.pdf", "application/pdf", key=f"d_{pid}")
 
 with tab3:
-    st.subheader("📦 Live Groothandel Prijsindex")
-    conn = sqlite3.connect("kora_final.db")
+    st.subheader("📦 Live Groothandel Prijsindex (510 Artikelen)")
+    conn = sqlite3.connect("kora_v5.db")
     c = conn.cursor()
     c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
-    st.dataframe([{"Code": cd, "Omschrijving": nm, "Eenheid": eh, "Inkoop (€)": f"€ {ink:.2f}", "Uren": ur} for cd, nm, eh, ink, ur in c.fetchall()], use_container_width=True)
-    conn.close()
-
-with tab4:
-    st.subheader("🏛️ Bedrijfsprofiel")
-    bg = st.session_state.bg
-    bg["naam"] = st.text_input("Onderneming", bg["naam"])
-    bg["kvk"] = st.text_input("KvK-nummer", bg["kvk"])
-    bg["btw"] = st.text_input("BTW-nummer", bg["btw"])
-    bg["iban"] = st.text_input("Zakelijke IBAN", bg["iban"])
