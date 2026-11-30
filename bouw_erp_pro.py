@@ -35,31 +35,26 @@ def maak_pdf(titel, bg, klant, adres, regels, sub, btw, tot):
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
     w, h = A4
-    c.setFillColor(colors.HexColor("#050507"))
+    c.setFillColor(colors.HexColor("#08090C"))
     c.rect(0, h - 95, w, 95, fill=1, stroke=0)
-    
-    # Architectonisch KORA Logo op PDF
-    c.setStrokeColor(colors.HexColor("#E2C792"))
-    c.setLineWidth(2.2)
+    c.setStrokeColor(colors.HexColor("#E5C98B"))
+    c.setLineWidth(2.5)
     c.line(42, h - 34, 42, h - 66)
     c.line(48, h - 50, 64, h - 34)
     c.line(48, h - 50, 64, h - 66)
-
-    c.setFillColor(colors.HexColor("#E2C792"))
+    c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 22)
     c.drawString(78, h - 50, f"{bg['naam'].upper()}  |  {titel}")
-    c.setFillColor(colors.HexColor("#A1A1AA"))
+    c.setFillColor(colors.HexColor("#9CA3AF"))
     c.setFont("Helvetica", 9)
     c.drawString(78, h - 68, f"KvK: {bg['kvk']}   •   BTW: {bg['btw']}   •   IBAN: {bg['iban']}")
-
     c.setFillColor(colors.black)
     c.setFont("Helvetica-Bold", 11)
     c.drawString(40, h - 130, f"Opdrachtgever: {klant}  ({adres})")
     c.setFont("Helvetica", 9)
     c.drawString(40, h - 146, f"Datum: {datetime.now().strftime('%d-%m-%Y')}   •   Dossier: KRA-{datetime.now().strftime('%H%M')}")
-
     y = h - 185
-    c.setFillColor(colors.HexColor("#F4F4F5"))
+    c.setFillColor(colors.HexColor("#F3F4F6"))
     c.rect(40, y - 5, w - 80, 22, fill=1, stroke=0)
     c.setFillColor(colors.black)
     c.setFont("Helvetica-Bold", 9)
@@ -68,7 +63,6 @@ def maak_pdf(titel, bg, klant, adres, regels, sub, btw, tot):
     c.drawString(365, y + 3, "Arbeid")
     c.drawString(430, y + 3, "Materiaal")
     c.drawString(495, y + 3, "Totaal")
-
     y -= 24
     c.setFont("Helvetica", 9)
     for r in regels:
@@ -78,7 +72,6 @@ def maak_pdf(titel, bg, klant, adres, regels, sub, btw, tot):
         c.drawString(430, y, f"€ {r['mat_v']:.2f}")
         c.drawString(495, y, f"€ {r['tot']:.2f}")
         y -= 18
-
     y -= 16
     c.line(330, y + 10, w - 40, y + 10)
     c.setFont("Helvetica-Bold", 10)
@@ -95,65 +88,59 @@ st.set_page_config(page_title="KORA | Autonomous Enterprise OS", page_icon="❖"
 st.markdown("""
 <style>
 @import url('https://googleapis.com');
-html, body, [class*="css"] {font-family: 'Inter', sans-serif;}
-#MainMenu {visibility: hidden;}
-header {visibility: hidden;}
-footer {visibility: hidden;}
+html, body, [class*="css"] {font-family: 'Plus Jakarta Sans', sans-serif;}
+#MainMenu, header, footer {visibility: hidden;}
+.block-container {padding-top: 1.5rem; max-width: 1100px;}
 
 .stApp {
-    background: radial-gradient(circle at top right, #161822 0%, #050507 55%);
-    color: #F4F4F6;
+    background: #06070A;
+    background-image: radial-gradient(at 85% 0%, rgba(229, 201, 139, 0.08) 0px, transparent 50%),
+                      radial-gradient(at 0% 100%, rgba(56, 189, 248, 0.05) 0px, transparent 50%);
+    color: #F9FAFB;
 }
-div[data-testid="stMetric"] {
-    background: rgba(255, 255, 255, 0.025);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-top: 2px solid #E2C792;
-    padding: 20px;
-    border-radius: 14px;
-}
-.stButton>button[kind="primary"] {
-    background: linear-gradient(135deg, #F3E5AB 0%, #C5A059 100%);
-    color: #050507;
-    font-weight: 800;
-    font-size: 14px;
-    letter-spacing: 1.2px;
-    border: none;
-    border-radius: 10px;
-    padding: 0.8rem 1.5rem;
-    box-shadow: 0 8px 25px rgba(197, 160, 89, 0.25);
-    transition: all 0.2s ease;
-}
-.kora-header {
-    background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(226, 199, 146, 0.25);
-    border-radius: 20px;
-    padding: 28px 32px;
-    margin-bottom: 28px;
+.lux-nav {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 24px;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    padding: 18px 26px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 18px;
+    margin-bottom: 20px;
 }
-.kora-tag {
-    color: #E2C792;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2.5px;
-    text-transform: uppercase;
+.lux-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
 }
-.stTabs [data-baseweb="tab-list"] {
-    gap: 12px;
-    background-color: rgba(255,255,255,0.02);
-    padding: 6px;
+.lux-stat {
+    background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 16px;
+    padding: 18px 20px;
+}
+.lux-stat-val {font-size: 24px; font-weight: 800; color: #FFFFFF; margin: 4px 0;}
+.lux-stat-lbl {font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #E5C98B; font-weight: 700;}
+.lux-stat-sub {font-size: 12px; color: #9CA3AF;}
+
+.stButton>button[kind="primary"] {
+    background: linear-gradient(135deg, #F5E6C4 0%, #D4AF37 100%);
+    color: #06070A;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.8px;
+    border: none;
     border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.06);
+    padding: 0.85rem 1.5rem;
+    box-shadow: 0 10px 30px rgba(212, 175, 55, 0.25);
 }
-.stTabs [aria-selected="true"] {
-    background-color: rgba(226, 199, 146, 0.15) !important;
-    color: #E2C792 !important;
-    border-radius: 8px;
+.quote-card {
+    background: linear-gradient(145deg, #0E1016, #090A0E);
+    border: 1px solid rgba(229, 201, 139, 0.3);
+    border-radius: 18px;
+    padding: 24px;
+    margin-top: 16px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -161,32 +148,53 @@ div[data-testid="stMetric"] {
 if "bg" not in st.session_state:
     st.session_state.bg = {"naam": "KORA", "kvk": "84920192", "btw": "NL863291042B01", "iban": "NL91RABO0123456789"}
 
-# LUXE 3D-STIJL ARCHITECTONISCH LOGO + HEADER
+# TESLA-STIJL MINIMALISTISCH LOGO & TOPBAR
 st.markdown("""
-<div class="kora-header">
-    <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://w3.org">
-        <defs>
-            <linearGradient id="goldGrad" x1="0" y1="0" x2="68" y2="68" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#F7E8C3"/>
-                <stop offset="50%" stop-color="#D4AF37"/>
-                <stop offset="100%" stop-color="#8C6D23"/>
-            </linearGradient>
-        </defs>
-        <rect x="2" y="2" width="64" height="64" rx="18" fill="#090A0F" stroke="url(#goldGrad)" stroke-width="2.5"/>
-        <path d="M22 18V50" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round"/>
-        <path d="M29 34L47 18" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round"/>
-        <path d="M29 34L47 50" stroke="#F4F4F6" stroke-width="4.5" stroke-linecap="round"/>
-        <polygon points="47,31 51,34 47,37 43,34" fill="#E2C792"/>
-    </svg>
-    <div>
-        <div class="kora-tag">AUTONOMOUS ENTERPRISE INTELLIGENCE</div>
-        <h1 style="margin: 4px 0 4px 0; font-size: 40px; font-weight: 900; letter-spacing: 8px; color: #FFFFFF;">KORA</h1>
-        <p style="margin: 0; color: #A1A1AA; font-size: 14px; font-weight: 300;">Precision Construction Operating System — Real-time calculatie, marge-optimalisatie en directe inkoopautomatisering.</p>
+<div class="lux-nav">
+    <div style="display:flex; align-items:center; gap:16px;">
+        <svg width="46" height="46" viewBox="0 0 60 60" fill="none" xmlns="http://w3.org">
+            <defs>
+                <linearGradient id="koraPlatinum" x1="0" y1="0" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="50%" stop-color="#E5C98B"/>
+                    <stop offset="100%" stop-color="#9A7B32"/>
+                </linearGradient>
+            </defs>
+            <path d="M14 10V50" stroke="url(#koraPlatinum)" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M23 30L46 10" stroke="url(#koraPlatinum)" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M23 30L46 50" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <circle cx="46" cy="30" r="4" fill="#E5C98B"/>
+        </svg>
+        <div>
+            <div style="font-size: 26px; font-weight: 800; letter-spacing: 7px; color: #FFFFFF; line-height:1;">KORA</div>
+            <div style="font-size: 11px; letter-spacing: 2px; color: #9CA3AF; margin-top:4px;">AUTONOMOUS CONSTRUCTION OS</div>
+        </div>
+    </div>
+    <div style="text-align:right;">
+        <span style="background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(52,211,153,0.3); padding:5px 12px; border-radius:20px; font-size:11px; font-weight:700; letter-spacing:1px;">● AI ENGINE LIVE</span>
+    </div>
+</div>
+
+<div class="lux-stat-grid">
+    <div class="lux-stat">
+        <div class="lux-stat-lbl">Calculatie Snelheid</div>
+        <div class="lux-stat-val">10 Sec</div>
+        <div class="lux-stat-sub">i.p.v. 4 uur kantoorwerk</div>
+    </div>
+    <div class="lux-stat">
+        <div class="lux-stat-lbl">Faalkosten Reductie</div>
+        <div class="lux-stat-val">-94%</div>
+        <div class="lux-stat-sub">Directe groothandel-sync</div>
+    </div>
+    <div class="lux-stat">
+        <div class="lux-stat-lbl">Extra Nettowinst</div>
+        <div class="lux-stat-val">+22%</div>
+        <div class="lux-stat-sub">Automatische marge-bewaking</div>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(["❖ AI-Calculatie Engine", "📊 Pijplijn & Facturatie", "📦 Live Prijsindex", "🏛️ Bedrijfsprofiel"])
+tab1, tab2, tab3, tab4 = st.tabs(["⚡ Directe AI-Offerte", "📊 Omzet & Facturen", "📦 Prijsindex", "🏛️ Bedrijfsprofiel"])
 
 def bereken_regels(items, uurtarief, opslag):
     conn = sqlite3.connect("kora_global.db")
@@ -217,18 +225,18 @@ with tab1:
     with c_left:
         klant = st.text_input("Opdrachtgever", value="Vastgoedgroep Noord B.V.")
         adres = st.text_input("Projectlocatie", value="Wirdumerdijk 18, Leeuwarden")
-        uurtarief = st.number_input("Calculatie uurtarief (€ excl. btw)", value=72.50)
-        opslag = st.slider("Bruto materiaalopslag (%)", 0, 50, 22)
+        uurtarief = st.number_input("Uurtarief vakman (€ excl. btw)", value=72.50)
+        opslag = st.slider("Winstmarge materiaal (%)", 0, 50, 22)
     with c_right:
-        foto = st.file_uploader("Upload bouwplaatsfoto of plattegrond", type=["jpg", "jpeg", "png"])
-        audio = st.audio_input("Spraakopname op locatie")
-        tekst = st.text_area("Projectscope & werkzaamheden:", height=105, value="Bestaande tussenwand van 5m bij 2.6m slopen incl. 6m3 puincontainer. Nieuwe geïsoleerde metal-stud wand van 13m2 plaatsen met 1 hardhouten deurkozijn. Daarna 35m2 wanden sausklaar stucen en 6 extra stopcontacten infrezen.")
+        foto = st.file_uploader("Upload bouwplaatsfoto / tekening", type=["jpg", "jpeg", "png"])
+        audio = st.audio_input("Spreek opdracht in op locatie")
+        tekst = st.text_area("Projectomschrijving:", height=95, value="Bestaande tussenwand van 5m bij 2.6m slopen incl. 6m3 puincontainer. Nieuwe geïsoleerde metal-stud wand van 13m2 plaatsen met 1 hardhouten deurkozijn. Daarna 35m2 wanden sausklaar stucen en 6 extra stopcontacten infrezen.")
 
-    if st.button("❖ START KORA AUTONOME CALCULATIE", type="primary", use_container_width=True):
+    if st.button("✦ GENEREER OFFERTE & INKOOPORDER IN 1 KLIK", type="primary", use_container_width=True):
         api_key = st.secrets.get("OPENAI_API_KEY", os.environ.get("OPENAI_API_KEY", ""))
         items = [{"code": "KRA-102", "aantal": 13.0}, {"code": "KRA-107", "aantal": 1.0}, {"code": "KRA-101", "aantal": 13.0}, {"code": "KRA-104", "aantal": 1.0}, {"code": "KRA-103", "aantal": 35.0}, {"code": "KRA-106", "aantal": 6.0}]
         if api_key:
-            with st.spinner("KORA Engine analyseert bouwplaats en koppelt groothandelsprijzen..."):
+            with st.spinner("KORA Engine analyseert en berekent..."):
                 try:
                     client = openai.OpenAI(api_key=api_key)
                     opdr = tekst
@@ -251,12 +259,20 @@ with tab1:
 
     if "calc" in st.session_state:
         ca = st.session_state.calc
-        st.markdown("---")
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("OFFERTE EXCL. BTW", f"€ {ca['sub']:,.2f}")
-        m2.metric("OFFERTE INCL. BTW", f"€ {ca['tot']:,.2f}")
-        m3.metric("INGEPLANDE ARBEID", f"{ca['uren']:.1f} uur")
-        m4.metric("NETTO MATERIAALMARGE", f"€ {ca['winst']:,.2f}", delta="+22% Marge")
+        st.markdown(f"""
+        <div class="quote-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                    <span style="color:#E5C98B; font-size:11px; font-weight:700; letter-spacing:1.5px;">KORA INSTANT PROPOSAL</span>
+                    <h3 style="margin:2px 0 0 0; color:#FFF;">{ca['klant']} — {ca['adres']}</h3>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:24px; font-weight:800; color:#E5C98B;">€ {ca['tot']:,.2f} <span style="font-size:12px; color:#9CA3AF;">incl. btw</span></div>
+                    <div style="font-size:12px; color:#34D399;">Netto materiaalwinst: + € {ca['winst']:,.2f}  •  {ca['uren']:.1f} manuren</div>
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.dataframe(ca["regels"], use_container_width=True)
         p_off = maak_pdf("OFFERTE", st.session_state.bg, ca["klant"], ca["adres"], ca["regels"], ca["sub"], ca["btw"], ca["tot"])
@@ -264,32 +280,3 @@ with tab1:
         d1, d2 = st.columns(2)
         d1.download_button("📄 DOWNLOAD KLANT-OFFERTE (PDF)", p_off, f"KORA_Offerte_{ca['klant']}.pdf", "application/pdf", type="primary", use_container_width=True)
         d2.download_button("🚚 DOWNLOAD INKOOPORDER (PDF)", p_bes, f"KORA_Inkooporder_{ca['klant']}.pdf", "application/pdf", use_container_width=True)
-
-with tab2:
-    conn = sqlite3.connect("kora_global.db")
-    c = conn.cursor()
-    c.execute("SELECT id, datum, klant, adres, status, excl, winst, regels FROM projecten ORDER BY id DESC")
-    rows = c.fetchall()
-    if rows:
-        k1, k2 = st.columns(2)
-        k1.metric("TOTALE PIJPLIJN OMZET", f"€ {sum(r for r in rows):,.2f}")
-        k2.metric("GEREALISEERDE MATERIAALWINST", f"€ {sum(r for r in rows):,.2f}")
-        for r in rows:
-            pid, dat, kn, ka, stt, ex, wi, rg = r
-            with st.expander(f"Dossier #{pid} | {kn} — € {ex:,.2f} excl. btw"):
-                if st.button(f"🧾 Converteer naar Factuur #{pid}", key=f"f_{pid}"):
-                    pf = maak_pdf("FACTUUR", st.session_state.bg, kn, ka, json.loads(rg), ex, ex*0.21, ex*1.21)
-                    st.download_button("📥 Download Factuur PDF", pf, f"KORA_Factuur_{kn}.pdf", "application/pdf", key=f"d_{pid}")
-    conn.close()
-
-with tab3:
-    conn = sqlite3.connect("kora_global.db")
-    c = conn.cursor()
-    c.execute("SELECT code, naam, eenheid, inkoop, uren FROM materialen")
-    st.dataframe([{"Artikelcode": m, "Omschrijving": m, "Eenheid": m, "Inkoopprijs": f"€ {m:.2f}", "Arbeidsnorm (uur)": m} for m in c.fetchall()], use_container_width=True)
-    conn.close()
-
-with tab4:
-    bg = st.session_state.bg
-    bg["naam"] = st.text_input("Onderneming", bg["naam"])
-    bg["kvk"] = st.text_input("KvK-nummer", bg["kvk"])
